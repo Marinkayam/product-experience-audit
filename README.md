@@ -28,6 +28,17 @@ You run one command. Claude goes through your product the way a senior product t
 
 **What it won't do:** change business logic, touch real data, deploy, or pretend it checked something it didn't.
 
+## Why you need it (especially if you're building solo with AI)
+
+- **You don't have a team.** No designer, no QA, nobody looking at the product as a whole. This skill plays that role.
+- **AI builds fast, but a little differently every time.** A month in, you have three kinds of buttons and a product that feels stitched together.
+- **An inconsistent product loses trust.** Users and investors feel it, even when they can't say why.
+- **The costly bugs hide in the corners:** an empty screen, a missing error message, a form that submits twice. Nobody checks them until a customer gets stuck.
+- **Fixing early is cheap.** Every new feature built on a messy base doubles the cleanup later.
+- **It doesn't break what works.** It maps what exists first, changes things only after that, and checks that nothing broke.
+- **It teaches the next AI session your product's rules,** so the mess doesn't come back with the next feature.
+- **It costs one command.** You don't need to know what WCAG or design tokens are to get value from it.
+
 ## What it is
 
 `product-experience-audit` makes Claude Code work like a principal product designer, UX researcher, frontend architect, design-system engineer, accessibility specialist, performance engineer, QA engineer and PM at once.
