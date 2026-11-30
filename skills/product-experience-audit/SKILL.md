@@ -1,6 +1,6 @@
 ---
 name: product-experience-audit
-description: Audit, improve, redesign, validate or govern an existing product's UX, design system and frontend quality in the codebase. Modes: audit, improve, redesign, validate, govern.
+description: Audit, improve, redesign, validate or govern an existing product's UX, design system and frontend quality in the codebase, and generate a live design book from the code. Modes: audit, improve, redesign, validate, govern, designbook.
 ---
 
 # Product Experience & Frontend Excellence
@@ -13,7 +13,7 @@ This is a framework to adapt, not a checklist to finish. Size each run to the pr
 
 `/product-experience-audit <mode> [scope]`
 
-- `mode`: one of `audit`, `improve`, `redesign`, `validate`, `govern`. If none is given, use `audit` (the read-only mode) and say so.
+- `mode`: one of `audit`, `improve`, `redesign`, `validate`, `govern`, `designbook`. If none is given, use `audit` (the read-only mode) and say so.
 - `scope` (optional): a route, feature, journey or folder (e.g. `scope=/invoices`, `scope=checkout`). If none is given, the whole frontend is in scope, but rank the work by user impact.
 
 ## Modes
@@ -25,6 +25,7 @@ This is a framework to adapt, not a checklist to finish. Size each run to the pr
 | `redesign` | Modernize the experience while keeping every function. | Yes, after the parity matrix is done and the direction is approved. | 0, A–C (required), D–M, S, T, U, implement, V, W |
 | `validate` | Run a regression check against the baseline. | No. Tests and evidence only. | 0, A (re-run), C (check against), K, N, S, V |
 | `govern` | Set permanent rules and automated quality gates. | Only rules, tests, CI, docs, tokens and CLAUDE.md. | 0, D, Q, R, V |
+| `designbook` | Generate a live design book from the code: foundations, every component and variant, a prop playground, and a health report. | No. Only `systemap.config.json` and the built book. | 0, A, D, Q (design book) |
 
 If a mode needs a phase whose output already exists from an earlier run, reuse that output and update it. Do not redo it from scratch.
 
@@ -67,7 +68,7 @@ Use the repo's conventions. Don't create a document when one that does the same 
 ```
 docs/product-audit/
   PROGRESS.md            # persistent checklist + calibration + session log (resume point)
-  baseline/              # metrics.json, test/lint/type/build results, screenshots/
+  baseline/              # metrics.json, systemap-scan.json, test/lint/type/build results, screenshots/
   product-map.md         # routes, roles, journeys, components, state, APIs, flags, analytics
   parity-matrix.md       # per screen/journey: actions, APIs, permissions, rules, states
   design-system.md       # DS audit + token architecture
@@ -78,6 +79,7 @@ docs/product-audit/
   findings.md            # prioritized issue inventory (single source)
   decisions.md           # decision log + items awaiting approval
   release.md             # release readiness, rollback, known limitations, backlog
+  design-book/           # the built design book (static site), when one was made
 ```
 
 This covers all 18 deliverables: map, parity, DS audit, UX audit, state matrix, a11y, performance, issue inventory, implementation plan (in `findings.md`), before/after evidence (`baseline/` plus per-batch folders), test results, decision log, component docs (in Storybook), agent rules (`CLAUDE.md`), limitations, release readiness, rollback, and backlog.
@@ -102,9 +104,34 @@ Inventory routes, screens, roles and permissions, navigation, journeys, componen
 For each screen and journey, record: actions, API dependencies, permissions, business rules, validation, navigation, filters and sorting, pagination, search, bulk actions, keyboard shortcuts, persisted state, deep links, and success and failure behavior. This is the contract later changes must not break. It is required before any `redesign` work.
 
 ### D. Design system
+- If the stack is supported (see **Design book** below), start with a systemap scan. It gives every component, every token, each hard-coded value with its file and line, unused tokens, components nobody renders, and a health score. Treat each of those as `verified` evidence, then go deeper by hand.
 - Compare the DS with how the product actually uses it. Look for duplicate or inconsistent components, missing variants or composition patterns, hardcoded values, unneeded overrides, typography, spacing, icon, elevation or border drift, components that bypass the DS, and dead components.
 - Token architecture: primitive, then semantic, then component tokens. Cover color, type, spacing, sizing, borders, radius, elevation, opacity, motion, layout, breakpoints, interaction states and data viz. Global decisions must be changeable in one place.
 - Prefer existing components and composition over new abstractions.
+
+### Design book (systemap)
+
+[systemap](https://github.com/Marinkayam/systemap) turns a React project into a live design book with no stories to write: foundations (colors, type, radius, shadows, spacing, motion) read from the CSS, every component rendered live with its own styles, every variant side by side, a playground for every prop with copyable JSX, tokens, states and usage per component, and a health report. It never changes the project unless you run `init` or `build`.
+
+**Supported:** React with TypeScript or JavaScript, Tailwind v4 on Vite or Next.js, or plain CSS variables. Node 20 or later, with the project's dependencies installed. Not yet: Vue, Svelte, CSS-in-JS.
+
+**Scan (every mode, read-only).** From the project root:
+
+```bash
+npx github:Marinkayam/systemap scan . | sed -n '/^{/,$p' > docs/product-audit/baseline/systemap-scan.json
+```
+
+The command prints a few log lines before the JSON; the `sed` keeps the JSON only. Use `health.score`, `health.hardcoded`, `health.unusedTokens` and `health.unusedComponents` in `metrics.json`, and the per-component `hardcoded` entries as evidence in `findings.md`. Writing the scan into the audit directory is allowed in `audit` mode; nothing else is written.
+
+**Build the book (`designbook` mode, or `govern` when asked).**
+1. If a folder or CSS file was guessed wrong, run `npx github:Marinkayam/systemap init .` to write `systemap.config.json`, then fix `components`, `css`, `usage`, `dir` (`"rtl"` for RTL products), `patterns` and `ignore`.
+2. Run the live library with `npx github:Marinkayam/systemap .` (port 6060) and open it in the browser. For each component that says it can't render on its own, add realistic props under `examples` in the config. Never use production data there.
+3. Build the shareable static site: `npx github:Marinkayam/systemap build . --out docs/product-audit/design-book`. It can be hosted on GitHub Pages, Vercel or Netlify; publishing it is the user's call.
+4. List in `PROGRESS.md` any component that still can't render, and why.
+
+**Use it in other phases.** In phase S, the live library is the quickest way to check each component's states, RTL and dark backgrounds. In `validate`, scan again and compare with the baseline. An intentional hard-coded value can be accepted with a `systemap-ignore` comment on its line, but only with the user's approval: it hides the value from the health score.
+
+**Unsupported stack.** Do not fake a live book. Use the existing Storybook if there is one. Otherwise write a static design-book page from what you can verify (tokens from the CSS, a component inventory with props tables, screenshots taken from the running app) and label it as not live.
 
 ### E. Information architecture and navigation
 Review hierarchy, discoverability, depth, naming, context preservation, breadcrumbs, back and history, deep links, URL sync, cross-feature links, role-based navigation, and entry and exit points. Flag dead ends and disconnected flows. Keep established mental models unless there is evidence that changing them helps.
@@ -145,10 +172,15 @@ Look for sensitive data in the UI, logs, URLs or storage; unsafe rendering; assu
 Inventory existing events and make sure refactors keep them. For each proposed UX improvement, define how success will be measured (task completion, time on task, errors, abandonment, search success). Add no tracking and collect no personal data without approval.
 
 ### Q. Living component docs
-Use the existing Storybook or equivalent; do not add new infrastructure if one is already adequate. For each reusable component, document variants, sizes, states, responsive behavior, a11y requirements, composition, realistic data, edge cases, usage, anti-patterns and deprecations, so people and AI agents can build without inventing patterns.
+Use the existing Storybook or equivalent; do not add new infrastructure if one is already adequate. If there is none and the stack is supported, the design book (below) is the living documentation: it needs no stories and stays in sync with the code. For each reusable component, document variants, sizes, states, responsive behavior, a11y requirements, composition, realistic data, edge cases, usage, anti-patterns and deprecations, so people and AI agents can build without inventing patterns.
 
 ### R. Governance
 - Where justified, add or improve: token validation, style lint rules, component-usage rules (for example, banning raw values or bypassing the DS), a11y checks, dependency boundaries, type safety, visual regression, component, integration and E2E tests, performance budgets, and CI gates.
+- When the design book is supported, a CI gate can fail the build if design-system health drops below the agreed score (set `MIN_HEALTH` to the baseline score):
+  ```bash
+  npx github:Marinkayam/systemap scan . | sed -n '/^{/,$p' > systemap-scan.json
+  node -e "const s=require('./systemap-scan.json').health.score; if (s < Number(process.env.MIN_HEALTH)) { console.error('Design system health '+s+' is below '+process.env.MIN_HEALTH); process.exit(1) }"
+  ```
 - Create or update `CLAUDE.md` with rules that are enforceable and grounded in the actual code: frontend architecture, DS usage, component reuse, styling, interaction contracts, a11y, state management, testing, definition of done, banned patterns and approval boundaries.
 
 ### S. Browser QA
@@ -203,6 +235,7 @@ Record these in `baseline/metrics.json` on every run so future audits can compar
 - visual regression diffs
 - bundle size and Core Web Vitals
 - token compliance %
+- design-system health score from systemap (when supported), with its hard-coded, unused-token and unrendered-component counts
 
 The purpose is to keep the product from sliding back into inconsistency.
 
@@ -221,4 +254,5 @@ Keep it short:
 4. Items waiting on a product decision, backend support, user validation or approval.
 5. What is unverified, and why.
 6. Metric deltas against the baseline.
-7. The suggested next mode to run.
+7. Where the design book is, if one was built.
+8. The suggested next mode to run.
