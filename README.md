@@ -14,6 +14,20 @@
 
 ---
 
+## In plain words
+
+You run one command. Claude goes through your product the way a senior product team would: it opens the screens, reads the code, and tells you what's broken, what's inconsistent and what's missing, most important first. If you let it, it fixes the safe stuff, shows you before and after, and writes rules so the same mess doesn't come back.
+
+**What you actually get:**
+
+- **A ranked list of problems.** For example: "this button looks different on three screens", "this form has no error message", "this color is typed straight into the code instead of coming from the design system".
+- **A map of your product.** Every screen, every flow, and what each one depends on.
+- **Fixes for the safe issues**, one at a time, with before-and-after screenshots.
+- **Rules in `CLAUDE.md`**, so the next AI session builds the same way instead of inventing new patterns.
+- **A baseline**, so next time you can see whether things got better or worse.
+
+**What it won't do:** change business logic, touch real data, deploy, or pretend it checked something it didn't.
+
 ## What it is
 
 `product-experience-audit` makes Claude Code work like a principal product designer, UX researcher, frontend architect, design-system engineer, accessibility specialist, performance engineer, QA engineer and PM at once.
